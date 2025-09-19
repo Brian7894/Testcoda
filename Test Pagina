@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Gestione Code</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes pulseGlow {
+            0%, 100% { 
+                transform: scale(1); 
+                box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+            }
+            50% { 
+                transform: scale(1.05); 
+                box-shadow: 0 0 40px rgba(59, 130, 246, 0.8);
+            }
+        }
+        
+        .number-display {
+            font-size: 12rem;
+            line-height: 1;
+            text-shadow: 0 0 30px rgba(0,0,0,0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .number-display {
+                font-size: 8rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 to-blue-900 min-h-screen">
+    <!-- Selettore Modalità -->
+    <div class="fixed top-4 right-4 z-50">
+        <select id="modeSelector" onchange="switchMode()" 
+                class="bg-white/90 backdrop-blur-sm border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium shadow-lg">
+            <option value="display">📺 Display Pubblico</option>
+            <option value="admin">⚙️ Pannello Admin</option>
+        </select>
+    </div>
+
+    <!-- MODALITÀ DISPLAY PUBBLICO -->
+    <div id="displayMode" class="min-h-screen flex flex-col">
+        <!-- Header Display -->
+        <div class="text-center py-8 bg-black/20 backdrop-blur-sm">
+            <h1 class="text-4xl md:text-6xl font-black text-white mb-2">🎫 SISTEMA CODE</h1>
+            <p class="text-xl md:text-2xl text-blue-200">Attendere il proprio turno</p>
+        </div>
+
+        <!-- Numero Corrente -->
+        <div class="flex-1 flex items-center justify-center px-4">
+            <div id="currentNumberDisplay" class="text-center">
+                <div class="bg-white/10 backdrop-blur-sm rounded-3xl p-8 md:p-16 pulse-glow">
+                    <div class="text-2xl md:text-4xl font-bold text-blue-200 mb-4">ORA AL SERVIZIO</div>
+                    <div id="displayCurrentNumber" class="number-display font-black text-white">
+                        --
+                    </div>
+                    <div id="displayCurrentTime" class="text-xl md:text-2xl text-blue-200 mt-4">
+                        In attesa...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prossimi Numeri -->
+        <div class="bg-black/30 backdrop-blur-sm p-6">
+            <div class="max-w-6xl mx-auto">
+                <h3 class="text-2xl font-bold text-white mb-4 text-center">🔜 PROSSIMI TURNI</h3>
+                <div id="nextNumbersDisplay" class="grid grid-cols-5 md:grid-cols-10 gap-4">
+                    <!-- Popolato dinamicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALITÀ ADMIN -->
+    <div id="adminMode" class="min-h-screen p-4 hidden">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header Admin -->
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-white mb-2">⚙️ Pannello Amministratore</h1>
+                <p class="text-blue-200">Gestione completa del sistema code</p>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6">
+                <!-- Controlli Principali -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+                    <h2 class="text-2xl font-semibold text-white mb-6">🎛️ Controlli</h2>
+                    
+                    <!-- Statistiche -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-blue-500/20 rounded-lg p-4 text-center">
+                            <div class="text-3xl font-bold text-blue-300" id="adminTotalInQueue">100</div>
+                            <div class="text-sm text-blue-200">In Coda</div>
+                        </div>
+                        <div class="bg-green-500/20 rounded-lg p-4 text-center">
+                            <div class="text-3xl font-bold text-green-300" id="adminTotalServed">0</div>
+                            <div class="text-sm text-green-200">Serviti</div>
+                        </div>
+                    </div>
+
+                    <!-- Imposta Numero Iniziale -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-blue-200 mb-2">Imposta Coda Iniziale</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="initialQueueSize" placeholder="Es: 50" min="0" max="999"
+                                   class="flex-1 px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                            <button onclick="setInitialQueue()" 
+                                    class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                🔢 Imposta
+                            </button>
+                        </div>
+                        <div class="text-xs text-orange-200 mt-1">Reset la coda con il numero specificato di persone</div>
+                    </div>
+
+                    <!-- Chiama Numero Specifico -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-blue-200 mb-2">Chiama Numero Specifico</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="specificNumber" placeholder="Es: 25" min="1"
+                                   class="flex-1 px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <button onclick="callSpecificNumber()" 
+                                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                🎯 Chiama
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Azioni Principali -->
+                    <div class="space-y-4">
+                        <button onclick="callNext()" id="adminCallNextBtn"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-bold text-lg transition-colors">
+                            📢 CHIAMA PROSSIMO
+                        </button>
+                        <button onclick="completeService()" id="adminCompleteBtn"
+                                class="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-lg font-bold text-lg transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed" disabled>
+                            ✅ COMPLETA SERVIZIO
+                        </button>
+                        <button onclick="resetQueue()" 
+                                class="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-lg font-bold text-lg transition-colors">
+                            🔄 RESET SISTEMA
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stato Corrente -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+                    <h2 class="text-2xl font-semibold text-white mb-6">📊 Stato Attuale</h2>
+                    
+                    <!-- Numero Corrente -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-blue-200 mb-3">🔔 In Servizio</h3>
+                        <div id="adminCurrentCustomer" class="bg-yellow-500/20 border-2 border-yellow-400/50 rounded-lg p-4 text-center">
+                            <div class="text-white/70">Nessun numero chiamato</div>
+                        </div>
+                    </div>
+
+                    <!-- Prossimo Numero -->
+                    <div>
+                        <h3 class="text-lg font-medium text-blue-200 mb-3">⏭️ Prossimo</h3>
+                        <div id="adminNextNumber" class="bg-blue-500/20 border-2 border-blue-400/50 rounded-lg p-4 text-center">
+                            <div class="text-2xl font-bold text-blue-300" id="nextNumberValue">1</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista Coda -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+                    <h2 class="text-2xl font-semibold text-white mb-6">📋 Coda Completa</h2>
+                    <div id="adminQueueList" class="space-y-2 max-h-96 overflow-y-auto">
+                        <!-- Popolato dinamicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cronologia -->
+            <div class="mt-6 bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+                <h2 class="text-2xl font-semibold text-white mb-4">📈 Cronologia Attività</h2>
+                <div id="adminHistoryList" class="space-y-2 max-h-40 overflow-y-auto">
+                    <div class="text-white/50 text-center py-4">Sistema inizializzato con 100 numeri</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Stato globale del sistema
+        let queue = [];
+        let currentCustomer = null;
+        let nextNumber = 101; // Inizia da 101 perché i primi 100 sono già in coda
+        let totalServed = 0;
+        let history = [];
+        let currentMode = 'display';
+
+        // Inizializza la coda con i primi 100 numeri
+        function initializeQueue() {
+            queue = [];
+            for (let i = 1; i <= 100; i++) {
+                queue.push({
+                    number: i,
+                    addedTime: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+            
+            history.push({
+                action: '🚀 Sistema inizializzato con numeri 1-100',
+                time: new Date().toLocaleTimeString('it-IT')
+            });
+        }
+
+        // Imposta una coda iniziale con un numero specifico di persone
+        function setInitialQueue() {
+            const input = document.getElementById('initialQueueSize');
+            const queueSize = parseInt(input.value);
+            
+            if (isNaN(queueSize) || queueSize < 0 || queueSize > 999) {
+                alert('Inserisci un numero valido tra 0 e 999!');
+                return;
+            }
+
+            if (queueSize === 0) {
+                if (!confirm('Vuoi creare una coda vuota? Questo rimuoverà tutti i numeri.')) {
+                    return;
+                }
+            } else {
+                if (!confirm(`Vuoi creare una nuova coda con ${queueSize} numeri (1-${queueSize})? Questo resetterà il sistema.`)) {
+                    return;
+                }
+            }
+
+            // Reset completo del sistema
+            currentCustomer = null;
+            totalServed = 0;
+            nextNumber = queueSize + 1;
+            queue = [];
+            
+            // Crea la nuova coda
+            for (let i = 1; i <= queueSize; i++) {
+                queue.push({
+                    number: i,
+                    addedTime: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+            
+            history = [];
+            if (queueSize === 0) {
+                history.push({
+                    action: '🗑️ Sistema inizializzato con coda vuota',
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+            } else {
+                history.push({
+                    action: `🔢 Sistema inizializzato con ${queueSize} numeri (1-${queueSize})`,
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        // Cambia modalità di visualizzazione
+        function switchMode() {
+            const selector = document.getElementById('modeSelector');
+            currentMode = selector.value;
+            
+            if (currentMode === 'display') {
+                document.getElementById('displayMode').classList.remove('hidden');
+                document.getElementById('adminMode').classList.add('hidden');
+            } else {
+                document.getElementById('displayMode').classList.add('hidden');
+                document.getElementById('adminMode').classList.remove('hidden');
+            }
+            
+            updateDisplay();
+        }
+
+        // Aggiorna tutti i display
+        function updateDisplay() {
+            updatePublicDisplay();
+            updateAdminDisplay();
+        }
+
+        // Aggiorna display pubblico
+        function updatePublicDisplay() {
+            const currentNumberEl = document.getElementById('displayCurrentNumber');
+            const currentTimeEl = document.getElementById('displayCurrentTime');
+            const nextNumbersEl = document.getElementById('nextNumbersDisplay');
+
+            if (currentCustomer) {
+                currentNumberEl.textContent = currentCustomer.number;
+                currentNumberEl.className = 'number-display font-black text-white fade-in';
+                currentTimeEl.textContent = `Chiamato alle ${currentCustomer.calledTime}`;
+            } else {
+                currentNumberEl.textContent = '--';
+                currentNumberEl.className = 'number-display font-black text-white/50';
+                currentTimeEl.textContent = 'In attesa del primo numero...';
+            }
+
+            // Mostra i prossimi 10 numeri
+            const nextNumbers = queue.slice(0, 10);
+            nextNumbersEl.innerHTML = nextNumbers.map(customer => `
+                <div class="bg-white/20 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-white">${customer.number}</div>
+                </div>
+            `).join('');
+
+            // Riempie gli slot vuoti se ci sono meno di 10 numeri
+            for (let i = nextNumbers.length; i < 10; i++) {
+                nextNumbersEl.innerHTML += `
+                    <div class="bg-white/10 rounded-lg p-3 text-center">
+                        <div class="text-2xl font-bold text-white/30">--</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Aggiorna pannello admin
+        function updateAdminDisplay() {
+            // Statistiche
+            document.getElementById('adminTotalInQueue').textContent = queue.length;
+            document.getElementById('adminTotalServed').textContent = totalServed;
+
+            // Cliente corrente
+            const currentDiv = document.getElementById('adminCurrentCustomer');
+            if (currentCustomer) {
+                currentDiv.innerHTML = `
+                    <div class="text-3xl font-bold text-yellow-300">#${currentCustomer.number}</div>
+                    <div class="text-sm text-yellow-200">Chiamato alle ${currentCustomer.calledTime}</div>
+                `;
+            } else {
+                currentDiv.innerHTML = '<div class="text-white/70">Nessun numero chiamato</div>';
+            }
+
+            // Prossimo numero
+            document.getElementById('nextNumberValue').textContent = queue.length > 0 ? queue[0].number : '--';
+
+            // Lista coda (primi 20)
+            const queueDiv = document.getElementById('adminQueueList');
+            if (queue.length === 0) {
+                queueDiv.innerHTML = '<div class="text-white/50 text-center py-8">Coda vuota</div>';
+            } else {
+                queueDiv.innerHTML = queue.slice(0, 20).map((customer, index) => `
+                    <div class="flex items-center justify-between bg-white/10 rounded-lg p-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-blue-500 text-white rounded-full w-10 h-10 flex items-center justify-center font-bold">
+                                ${customer.number}
+                            </div>
+                            <div class="text-white">
+                                <div class="font-medium">Numero ${customer.number}</div>
+                                <div class="text-sm text-white/70">Posizione ${index + 1}</div>
+                            </div>
+                        </div>
+                        <button onclick="removeFromQueue(${customer.number})" 
+                                class="text-red-400 hover:text-red-300 p-2">
+                            ❌
+                        </button>
+                    </div>
+                `).join('');
+                
+                if (queue.length > 20) {
+                    queueDiv.innerHTML += `
+                        <div class="text-center text-white/50 py-2">
+                            ... e altri ${queue.length - 20} numeri
+                        </div>
+                    `;
+                }
+            }
+
+            // Cronologia
+            const historyDiv = document.getElementById('adminHistoryList');
+            if (history.length === 0) {
+                historyDiv.innerHTML = '<div class="text-white/50 text-center py-4">Nessuna attività</div>';
+            } else {
+                historyDiv.innerHTML = history.slice(-8).reverse().map(item => `
+                    <div class="flex items-center justify-between bg-white/10 rounded-lg p-2 text-sm">
+                        <span class="text-white">${item.action}</span>
+                        <span class="text-white/50">${item.time}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Stato pulsanti
+            document.getElementById('adminCallNextBtn').disabled = queue.length === 0;
+            document.getElementById('adminCompleteBtn').disabled = !currentCustomer;
+        }
+
+        // Chiama il prossimo numero
+        function callNext() {
+            if (queue.length === 0) return;
+
+            if (currentCustomer) {
+                history.push({
+                    action: `⏭️ Numero ${currentCustomer.number} saltato`,
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+
+            currentCustomer = queue.shift();
+            currentCustomer.calledTime = new Date().toLocaleTimeString('it-IT');
+            
+            history.push({
+                action: `📢 Numero ${currentCustomer.number} chiamato`,
+                time: new Date().toLocaleTimeString('it-IT')
+            });
+
+            updateDisplay();
+        }
+
+        // Chiama un numero specifico
+        function callSpecificNumber() {
+            const input = document.getElementById('specificNumber');
+            const numberToCall = parseInt(input.value);
+            
+            if (!numberToCall || numberToCall < 1) {
+                alert('Inserisci un numero valido!');
+                return;
+            }
+
+            // Cerca il numero nella coda
+            const customerIndex = queue.findIndex(c => c.number === numberToCall);
+            
+            if (customerIndex === -1) {
+                alert(`Il numero ${numberToCall} non è presente in coda!`);
+                return;
+            }
+
+            if (currentCustomer) {
+                history.push({
+                    action: `⏭️ Numero ${currentCustomer.number} saltato`,
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+
+            // Rimuovi il numero dalla sua posizione nella coda
+            const customer = queue.splice(customerIndex, 1)[0];
+            customer.calledTime = new Date().toLocaleTimeString('it-IT');
+            currentCustomer = customer;
+            
+            // Riorganizza la coda: rimuovi tutti i numeri minori del numero chiamato
+            // e mantieni solo quelli maggiori, in ordine sequenziale
+            const numbersToRemove = queue.filter(c => c.number < numberToCall);
+            queue = queue.filter(c => c.number > numberToCall);
+            
+            // Aggiungi alla cronologia i numeri saltati se ce ne sono
+            if (numbersToRemove.length > 0) {
+                const skippedNumbers = numbersToRemove.map(c => c.number).join(', ');
+                history.push({
+                    action: `⏭️ Numeri ${skippedNumbers} saltati automaticamente`,
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+            }
+            
+            history.push({
+                action: `🎯 Numero ${numberToCall} chiamato - coda riorganizzata`,
+                time: new Date().toLocaleTimeString('it-IT')
+            });
+
+            input.value = '';
+            updateDisplay();
+        }
+
+        // Completa il servizio
+        function completeService() {
+            if (!currentCustomer) return;
+
+            totalServed++;
+            
+            history.push({
+                action: `✅ Numero ${currentCustomer.number} servizio completato`,
+                time: new Date().toLocaleTimeString('it-IT')
+            });
+
+            currentCustomer = null;
+            updateDisplay();
+        }
+
+        // Rimuovi numero dalla coda
+        function removeFromQueue(customerNumber) {
+            const customerIndex = queue.findIndex(c => c.number === customerNumber);
+            if (customerIndex !== -1) {
+                queue.splice(customerIndex, 1);
+                
+                history.push({
+                    action: `❌ Numero ${customerNumber} rimosso dalla coda`,
+                    time: new Date().toLocaleTimeString('it-IT')
+                });
+
+                updateDisplay();
+            }
+        }
+
+        // Reset completo del sistema
+        function resetQueue() {
+            if (confirm('Sei sicuro di voler resettare completamente il sistema? Questo ricreerà i numeri 1-100.')) {
+                currentCustomer = null;
+                totalServed = 0;
+                nextNumber = 101;
+                history = [];
+                
+                initializeQueue();
+                updateDisplay();
+            }
+        }
+
+        // Gestione invio con Enter
+        document.addEventListener('DOMContentLoaded', function() {
+            const specificNumberInput = document.getElementById('specificNumber');
+            if (specificNumberInput) {
+                specificNumberInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        callSpecificNumber();
+                    }
+                });
+            }
+
+            const initialQueueInput = document.getElementById('initialQueueSize');
+            if (initialQueueInput) {
+                initialQueueInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        setInitialQueue();
+                    }
+                });
+            }
+        });
+
+        // Aggiorna l'ora ogni secondo
+        setInterval(() => {
+            const now = new Date();
+            document.title = `Sistema Code - ${now.toLocaleTimeString('it-IT')}`;
+        }, 1000);
+
+        // Inizializzazione
+        initializeQueue();
+        updateDisplay();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'981795e2b530ed58',t:'MTc1ODI2OTIwNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
